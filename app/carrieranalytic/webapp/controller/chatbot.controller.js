@@ -80,6 +80,13 @@ sap.ui.define([
             this.byId("chatInput").setValue("");
         },
 
+        _removeTyping() {
+            const oChatModel = this.getView().getModel("chatModel");
+            const aMessages = oChatModel.getProperty("/messages")
+                .filter(m => !m.typing);
+
+            oChatModel.setProperty("/messages", aMessages);
+        },
 
         postMessage(sValue) {
 
@@ -87,16 +94,22 @@ sap.ui.define([
             const oChatModel = oView.getModel("chatModel");
             const aMessages = oChatModel.getProperty("/messages");
 
-            // 1️⃣ Add User Message (Right side)
+            //  Add User Message (Right side)
             aMessages.push({
                 sender: "Me",
                 text: sValue
             });
+            // Add temporary typing message
+            aMessages.push({
+                sender: "AI Assistant",
+                typing: true
+            });
+
 
             oChatModel.setProperty("/messages", aMessages);
 
             const oDialog = this.byId("chatDialog");
-            oDialog.setBusy(true);
+            // oDialog.setBusy(true);
 
             const oODataModel = this.getOwnerComponent().getModel();
 
@@ -112,8 +125,9 @@ sap.ui.define([
                 },
                 success: (oData) => {
                     if (!oData.results || !oData.results.length) {
+                        this._removeTyping();
                         this._addBotMessage("No data found.");
-                        oDialog.setBusy(false);
+                        // oDialog.setBusy(false);
                         return;
                     }
 
@@ -121,14 +135,17 @@ sap.ui.define([
 
                     let sResponse = this._buildResponse(sValue, oSummary);
 
+                    this._removeTyping();
+
                     this._addBotMessage(sResponse);
 
-                    oDialog.setBusy(false);
+                    // oDialog.setBusy(false);
                     this._scrollToBottom();
                 },
                 error: () => {
+                    this._removeTyping();
                     this._addBotMessage("Backend error. Please try again.");
-                    oDialog.setBusy(false);
+                    this._scrollToBottom();
                 }
             });
         },
@@ -177,6 +194,7 @@ sap.ui.define([
             });
 
             oChatModel.setProperty("/messages", aMessages);
+            this._scrollToBottom();
         },
 
 

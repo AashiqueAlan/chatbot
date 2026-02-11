@@ -92,9 +92,17 @@
                                             class="sapUiTinyMarginEnd"
                                         />
                                         <VBox class="{= ${chatModel>sender} === 'Me' ? 'userBubble' : 'botBubble' }">
+                                            <!-- Normal message -->
                                             <Text
                                                 text="{chatModel>text}"
                                                 wrapping="true"
+                                                visible="{= ${chatModel>typing} !== true }"
+                                            />
+                                            <!-- Typing indicator -->
+                                            <Text
+                                                text="Typing..."
+                                                wrapping="true"
+                                                visible="{= ${chatModel>typing} === true }"
                                             />
                                         </VBox>
                                         <!-- User Avatar (Right Side) -->
