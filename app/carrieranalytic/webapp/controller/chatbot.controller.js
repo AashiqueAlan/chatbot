@@ -58,16 +58,15 @@ sap.ui.define([
             // Automatically send the question
             // this.postMessage(sQuestion);
         },
-
         onPostMessage(oEvent) {
 
             let sValue = "";
 
             // If triggered by Input submit
-            if (oEvent.getParameter("value")) {
+            if (oEvent.getParameter && oEvent.getParameter("value")) {
                 sValue = oEvent.getParameter("value");
             }
-            // If triggered by Send button
+            // If triggered by button press
             else {
                 sValue = this.byId("chatInput").getValue();
             }
@@ -77,67 +76,109 @@ sap.ui.define([
             }
 
             this.postMessage(sValue);
+
             this.byId("chatInput").setValue("");
         },
 
-        postMessage(sValue) {
-            const oModel = this.getView().getModel("chatModel");
-            const aMessages = oModel.getProperty("/messages");
 
-            // Add User Message
+        postMessage(sValue) {
+
+            const oView = this.getView();
+            const oChatModel = oView.getModel("chatModel");
+            const aMessages = oChatModel.getProperty("/messages");
+
+            // 1️⃣ Add User Message (Right side)
             aMessages.push({
                 sender: "Me",
                 text: sValue
             });
 
-            oModel.setProperty("/messages", aMessages);
+            oChatModel.setProperty("/messages", aMessages);
 
             const oDialog = this.byId("chatDialog");
             oDialog.setBusy(true);
 
-            // Simulate backend delay
-            setTimeout(() => {
+            const oODataModel = this.getOwnerComponent().getModel();
 
-                let sResponse = "";
+            // Hardcoded dates (as you said for now)
+            const sStartDate = "datetime'2025-11-07T00:00:00'";
+            const sEndDate = "datetime'2025-11-30T00:00:00'";
 
-                const sQuery = sValue.toLowerCase();
+            const sFilter = `StartDate eq ${sStartDate} and EndDate eq ${sEndDate}`;
 
-                if (sQuery.includes("total")) {
-                    sResponse = "Total inspections = 245";
-                }
-                else if (sQuery.includes("accepted")) {
-                    sResponse = "Accepted = 210\nRejected = 35";
-                }
-                else if (sQuery.includes("reason")) {
-                    sResponse = "Top rejection reason: Damaged packaging";
-                }
-                else if (sQuery.includes("carrier")) {
-                    sResponse = "Top rejected carrier: DHL";
-                }
-                else if (sQuery.includes("rate")) {
-                    sResponse = "Previous rejection rate = 14%";
-                }
-                else {
-                    sResponse = "Sorry,I am not trained for that.";
-                }
-
-                aMessages.push({
-                    sender: "AI Assistant",
-                    text: sResponse
-                });
-
-                oModel.setProperty("/messages", aMessages);
-                oDialog.setBusy(false);
-
-                setTimeout(() => {
-                    const oScroll = this.byId("chatScroll");
-                    if (oScroll) {
-                        oScroll.scrollTo(0, 1000);
+            oODataModel.read("/InspectionSummarySet", {
+                urlParameters: {
+                    "$filter": sFilter
+                },
+                success: (oData) => {
+                    if (!oData.results || !oData.results.length) {
+                        this._addBotMessage("No data found.");
+                        oDialog.setBusy(false);
+                        return;
                     }
-                }, 100);
 
-            }, 800); // simulate delay
+                    const oSummary = oData.results[0];
+
+                    let sResponse = this._buildResponse(sValue, oSummary);
+
+                    this._addBotMessage(sResponse);
+
+                    oDialog.setBusy(false);
+                    this._scrollToBottom();
+                },
+                error: () => {
+                    this._addBotMessage("Backend error. Please try again.");
+                    oDialog.setBusy(false);
+                }
+            });
         },
+        _buildResponse(sValue, oSummary) {
+
+            const sQuery = sValue.toLowerCase();
+
+            if (sQuery.includes("total")) {
+                return "Total inspections = " + oSummary.TotalInspections;
+            }
+
+            if (sQuery.includes("accepted")) {
+                return "Accepted = " + oSummary.AcceptedCount +
+                    "\nRejected = " + oSummary.RejectedCount;
+            }
+
+            if (sQuery.includes("reason")) {
+                return "Top rejection reasons:\n" + oSummary.TopRejectedReason;
+            }
+
+            if (sQuery.includes("carrier")) {
+                return "Top rejected carriers:\n" + oSummary.TopRejectedCarrierLine;
+            }
+
+            if (sQuery.includes("previous")) {
+                return "Previous rejection rate = " + oSummary.PrevRejectionRate + "%";
+            }
+
+            return "I couldn't understand the question.";
+        },
+        _scrollToBottom() {
+            const oScroll = this.byId("chatScroll");
+            setTimeout(() => {
+                oScroll.scrollTo(0, oScroll.getScrollDelegate().getMaxScrollTop());
+            }, 100);
+        },
+
+        _addBotMessage(sText) {
+
+            const oChatModel = this.getView().getModel("chatModel");
+            const aMessages = oChatModel.getProperty("/messages");
+
+            aMessages.push({
+                sender: "AI Assistant",
+                text: sText
+            });
+
+            oChatModel.setProperty("/messages", aMessages);
+        },
+
 
         onOpenSuggestionPopover: function (oEvent) {
             const oPopover = this.byId("suggestionPopover");
