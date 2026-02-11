@@ -1,0 +1,136 @@
+<mvc:View
+    controllerName="carrieranalytic.controller.chatbot"
+    xmlns:mvc="sap.ui.core.mvc"
+    xmlns="sap.m"
+    xmlns:core="sap.ui.core"
+    displayBlock="true"
+>
+    <Page
+        id="page"
+        title="Carrier Analytics"
+    >
+        <content>
+            <Button
+                id="chatButton"
+                icon="sap-icon://discussion"
+                type="Emphasized"
+                press="onOpenChat"
+                tooltip="AI Assistant"
+            />
+        </content>
+        <Dialog
+            id="chatDialog"
+            title="AI Assistant"
+            draggable="true"
+            contentWidth="450px"
+        >
+            <dependents>
+                <Popover
+                    id="suggestionPopover"
+                    placement="Top"
+                    showHeader="false"
+                >
+                    <List>
+                        <items>
+                            <StandardListItem
+                                title="Get Total Inspections"
+                                type="Active"
+                                press="onSuggestionItemPress"
+                            />
+                            <StandardListItem
+                                title="Get accepted &amp; rejected Count"
+                                type="Active"
+                                press="onSuggestionItemPress"
+                            />
+                            <StandardListItem
+                                title="Top rejection reasons"
+                                type="Active"
+                                press="onSuggestionItemPress"
+                            />
+                            <StandardListItem
+                                title="Top rejection carrier lines"
+                                type="Active"
+                                press="onSuggestionItemPress"
+                            />
+                            <StandardListItem
+                                title="Previous rejection rate"
+                                type="Active"
+                                press="onSuggestionItemPress"
+                            />
+                        </items>
+                    </List>
+                </Popover>
+            </dependents>
+            <content>
+                <VBox
+                    height="100%"
+                    justifyContent="SpaceBetween"
+                >
+                    <!-- Message Area -->
+                    <ScrollContainer
+                        id="chatScroll"
+                        height="300px"
+                        vertical="true"
+                        focusable="false"
+                    >
+                        <List
+                            items="{chatModel>/messages}"
+                            showSeparators="None"
+                        >
+                            <items>
+                                <CustomListItem>
+                                    <HBox
+                                        justifyContent="{= ${chatModel>sender} === 'Me' ? 'End' : 'Start' }"
+                                        alignItems="End"
+                                        class="sapUiSmallMargin"
+                                    >
+                                        <!-- Bot Avatar (Left Side) -->
+                                        <Avatar
+                                            src="sap-icon://SAP-icons-TNT/robot"
+                                            displaySize="XS"
+                                            visible="{= ${chatModel>sender} !== 'Me' }"
+                                            class="sapUiTinyMarginEnd"
+                                        />
+                                        <VBox class="{= ${chatModel>sender} === 'Me' ? 'userBubble' : 'botBubble' }">
+                                            <Text
+                                                text="{chatModel>text}"
+                                                wrapping="true"
+                                            />
+                                        </VBox>
+                                        <!-- User Avatar (Right Side) -->
+                                        <Avatar
+                                            src="sap-icon://person-placeholder"
+                                            displaySize="XS"
+                                            visible="{= ${chatModel>sender} === 'Me' }"
+                                            class="sapUiTinyMarginBegin"
+                                        />
+                                    </HBox>
+                                </CustomListItem>
+                            </items>
+                        </List>
+                    </ScrollContainer>
+                    <!-- Input Section -->
+                    <Toolbar>
+                        <Button
+                            id="helpButton"
+                            icon="sap-icon://discussion-2"
+                            type="Transparent"
+                            press="onOpenSuggestionPopover"
+                        />
+                        <Input
+                            id="chatInput"
+                            width="100%"
+                            placeholder="Ask something..."
+                            submit="onPostMessage"
+                        />
+                        <Button
+                            icon="sap-icon://paper-plane"
+                            type="Emphasized"
+                            press="onPostMessage"
+                        />
+                    </Toolbar>
+                </VBox>
+            </content>
+        </Dialog>
+    </Page>
+</mvc:View>
